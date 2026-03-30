@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>iOS Home Screen - B&W Theme</title>
+    <style>
+        /* 基础重置 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            touch-action: none; /* 彻底禁用默认触摸行为，防止滚动 */
+            -webkit-tap-highlight-color: transparent;
+            outline: none;
+        }
+
+        a, button, div, span, img, .app-icon, .dock-item, .widget {
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        /* 1. 界面固定，不可上下滑动，完全适配屏幕 */
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            background: #F2F2F2;
+            color: #333;
+            overflow: hidden;
+        }
+
+        .screen {
+            width: 100%;
+            min-height: 100dvh;
+            height: auto;
+            max-width: 430px;
+            margin: 0 auto;
+            padding: 0;
+            background: #F2F2F2;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* 状态栏容器与状态栏 */
+        .status-bar-container {
+            padding-top: env(safe-area-inset-top, 10px);
+            flex-shrink: 0;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 24px;
+            height: 44px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #1C1C1E;
+            position: relative;
+            z-index: 10;
+        }
+
+        .time {
+            width: 54px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .dynamic-island {
+            width: 120px;
+            height: 30px;
+            background-color: #111;
+            border-radius: 20px;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .status-icons {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+        
+        /* 信号格 */
+        .signal-bars {
+            display: flex;
+            align-items: flex-end;
+            gap: 1.5px;
+            height: 10px;
+            margin-right: 2px;
+        }
+        .signal-bars .bar {
+            width: 3px;
+            background-color: #1C1C1E;
+            border-radius: 1px;
+            opacity: 0.3;
+            transition: opacity 0.3s;
+        }
+        .bar-1 { height: 4px; }
+        .bar-2 { height: 6px; }
+        .bar-3 { height: 8px; }
+        .bar-4 { height: 10px; }
+        .signal-bars.full .bar { opacity: 1; }
+
+        /* 蜂窝网络图标 */
+        .cellular-icon {
+            width: 16px;
+            height: 16px;
+            fill: #1C1C1E;
+            margin-right: 2px;
+            display: none;
+        }
+
+        /* Wi-Fi */
+        .wifi-icon {
+            width: 16px;
+            height: 16px;
+            fill: #1C1C1E;
+            margin-right: 2px;
+            display: block;
+        }
+
+        /* 电池 (不显示数字) */
+        .battery-icon {
+            display: flex;
+            align-items: center;
+        }
+        .battery-body {
+            width: 22px;
+            height: 11px;
+            border: 1px solid #1C1C1E;
+            border-radius: 3px;
+            padding: 1px;
+            position: relative;
+        }
+        .battery-level {
+            width: 100%;
+            height: 100%;
+            background-color: #1C1C1E;
+            border-radius: 1px;
+            transition: width 0.3s ease, background-color 0.3s ease;
+        }
+        .battery-cap {
+            width: 1.5px;
+            height: 4px;
+            background-color: #1C1C1E;
+            border-radius: 0 2px 2px 0;
+            margin-left: 1px;
+        }
+
+        /* 完成按钮 */
+        .done-btn {
+            position: absolute;
+            top: calc(env(safe-area-inset-top, 10px) + 50px);
+            right: 20px;
+            background: #E5E5E5;
+            color: #333;
+            padding: 6px 12px;
+            border-radius: 16px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 20;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .edit-mode .done-btn {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* 主屏幕内容区 */
+        .home-screen {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 10px 20px 0;
+            /* 预留 Dock 栏高度，防止遮挡桌面图标 */
+            padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px));
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 顶部插件区 */
+        .widgets-container {
+            display: flex;
+            gap: 15px;
+            height: 20%;
+            min-height: 120px;
+            max-height: 160px;
+            margin-bottom: 20px;
+            flex-shrink: 0;
+        }
+
+        .widget {
+            flex: 1;
+            background-color: #FFFFFF;
+            border-radius: 22px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .text-widget {
+            padding: 16px;
+            align-items: flex-start;
+            justify-content: flex-start;
+        }
+
+        .text-content {
+            width: 100%;
+            height: 100%;
+            border: none;
+            outline: none;
+            resize: none;
+            font-size: 16px;
+            color: #333;
+            background: transparent;
+            line-height: 1.4;
+        }
+
+        .image-widget {
+            cursor: pointer;
+            background-color: #EAEAEA;
+        }
+
+        .image-widget img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+        }
+
+        .image-widget .placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #888;
+        }
+
+        .image-widget .placeholder svg {
+            width: 32px;
+            height: 32px;
+            fill: #888;
+            margin-bottom: 8px;
+        }
+
+        #image-upload {
+            display: none;
+        }
+
+        /* 应用网格 */
+        .app-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(auto-fill, 80px);
+            grid-gap: 15px 10px;
+            align-content: start;
+            flex: 1; /* 让网格区域占据剩余空间，将 Dock 栏推到底部 */
+            overflow-y: auto; /* 如果图标过多允许内部滚动 */
+            padding-bottom: 20px; /* 给网格底部留点空间 */
+        }
+
+        /* 单个应用 */
+        .app {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .app-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 22px;
+            background-color: #FFFFFF;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+            position: relative;
+        }
+
+        @media (max-height: 700px) {
+            .app-icon {
+                width: 54px;
+                height: 54px;
+                border-radius: 18px;
+            }
+        }
+
+        .app-icon svg {
+            width: 32px;
+            height: 32px;
+            fill: #1C1C1E;
+        }
+
+        .app-name {
+            margin-top: 6px;
+            font-size: 12px;
+            color: #333;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        /* Dock栏 */
+        .dock {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            margin: 0; /* 移除所有外边距，确保贴底 */
+            /* 底部内边距使用环境变量，确保背景延伸到底部 */
+            padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            /* 底部直角，顶部圆角，完美贴合屏幕底部 */
+            border-radius: 28px 28px 0 0;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 100;
+            box-shadow: 0 -2px 15px rgba(0,0,0,0.05);
+            width: 100%;
+            max-width: 430px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .dock .app {
+            margin: 0 10px;
+        }
+
+        .dock .app-name {
+            display: block;
+            font-size: 11px;
+            color: #1C1C1E;
+            margin-top: 4px;
+        }
+
+        /* 抖动动画 */
+        @keyframes jiggle {
+            0% { transform: rotate(-1deg) scale(0.98); }
+            50% { transform: rotate(1.5deg) scale(0.98); }
+            100% { transform: rotate(-1deg) scale(0.98); }
+        }
+
+        @keyframes jiggle2 {
+            0% { transform: rotate(1deg) scale(0.98); }
+            50% { transform: rotate(-1.5deg) scale(0.98); }
+            100% { transform: rotate(1deg) scale(0.98); }
+        }
+
+        .edit-mode .app {
+            animation: jiggle 0.3s infinite;
+            cursor: grab;
+        }
+
+        .edit-mode .app:nth-child(even) {
+            animation: jiggle2 0.3s infinite;
+        }
+
+        .app.dragging {
+            opacity: 0;
+        }
+
+        .drag-clone {
+            position: fixed;
+            pointer-events: none;
+            z-index: 1000;
+            transform: scale(1.1);
+            opacity: 0.9;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .drag-clone .app-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 22px;
+            background-color: #FFFFFF;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+        }
+        
+        .drag-clone .app-icon svg {
+            width: 32px;
+            height: 32px;
+            fill: #1C1C1E;
+        }
+
+        .drag-clone .app-name {
+            margin-top: 6px;
+            font-size: 12px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .edit-mode .app::before {
+            content: '-';
+            position: absolute;
+            top: -6px;
+            left: -6px;
+            width: 20px;
+            height: 20px;
+            background: #E5E5E5;
+            color: #333;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 18px;
+            font-weight: bold;
+            line-height: 1;
+            z-index: 5;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        /* 裁剪模态框 */
+        .crop-modal {
+            position: fixed;
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 9999;
+            display: none;
+            flex-direction: column;
+        }
+        .crop-container {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+        }
+        .crop-container img {
+            position: absolute;
+            transform-origin: center;
+            cursor: grab;
+            max-width: none;
+        }
+        .crop-box {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 240px;
+            height: 240px;
+            border: 2px solid #fff;
+            border-radius: 22px;
+            box-shadow: 0 0 0 9999px rgba(0,0,0,0.6);
+            pointer-events: none;
+            z-index: 2;
+        }
+        .crop-actions {
+            height: 80px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 0 30px;
+            padding-bottom: env(safe-area-inset-bottom, 20px);
+            background: transparent;
+        }
+        .crop-actions button {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+            padding: 10px 30px;
+            border-radius: 20px;
+        }
+
+        /* 防止任何元素产生额外的底部空白 */
+        body, .screen, .home-screen {
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="screen" id="screen">
+        <!-- 状态栏 -->
+        <div class="status-bar-container">
+            <div class="status-bar">
+                <div class="time" id="time">9:41</div>
+                <div class="dynamic-island"></div>
+                <div class="status-icons">
+                    <!-- 信号格 -->
+                    <div class="signal-bars" id="signal-bars">
+                        <div class="bar bar-1"></div>
+                        <div class="bar bar-2"></div>
+                        <div class="bar bar-3"></div>
+                        <div class="bar bar-4"></div>
+                    </div>
+                    <!-- 蜂窝网络图标 -->
+                    <svg class="cellular-icon" id="cellular-icon" viewBox="0 0 24 24"><path d="M12 11c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm6 2c0-3.31-2.69-6-6-6s-6 2.69-6 6c0 2.22 1.21 4.15 3 5.19l1-1.74c-1.19-.7-2-1.97-2-3.45 0-2.21 1.79-4 4-4s4 1.79 4 4c0 1.48-.81 2.75-2 3.45l1 1.74c1.79-1.04 3-2.97 3-5.19zM12 3C6.48 3 2 7.48 2 13c0 3.7 2.01 6.92 4.99 8.65l1-1.73C5.61 18.53 4 15.96 4 13c0-4.42 3.58-8 8-8s8 3.58 8 8c0 2.96-1.61 5.53-4 6.92l1 1.73c2.99-1.73 5-4.95 5-8.65 0-5.52-4.48-10-10-10z"/></svg>
+                    <!-- Wi-Fi -->
+                    <svg class="wifi-icon" id="wifi-icon" viewBox="0 0 24 24"><path d="M12 3C6.95 3 3.15 4.85 0 7.23L12 22 24 7.23C20.85 4.85 17.05 3 12 3zm0 13c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></svg>
+                    <!-- 电池 (无数字) -->
+                    <div class="battery-icon">
+                        <div class="battery-body">
+                            <div class="battery-level" id="battery-level"></div>
+                        </div>
+                        <div class="battery-cap"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="done-btn" id="done-btn">完成</div>
+
+        <!-- 主屏幕内容区 -->
+        <div class="home-screen" id="home-screen">
+            <!-- 顶部插件 -->
+            <div class="widgets-container">
+                <div class="widget text-widget">
+                    <textarea class="text-content" id="widget-text" placeholder="输入内容...">欢迎使用</textarea>
+                </div>
+                <div class="widget image-widget" id="widget-image-container">
+                    <div class="placeholder" id="image-placeholder">
+                        <svg viewBox="0 0 24 24"><path d="M4 4h3l2-2h6l2 2h3c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2zm8 3c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zm0 8c-1.65 0-3-1.35-3-3s1.35-3 3-3 3 1.35 3 3-1.35 3-3 3z"/></svg>
+                        <span>添加图片</span>
+                    </div>
+                    <img id="widget-image" src="" alt="Widget Image">
+                    <input type="file" id="image-upload" accept="image/*">
+                </div>
+            </div>
+
+            <!-- 应用网格 -->
+            <div class="app-grid" id="app-grid">
+                <!-- 动态生成 -->
+            </div>
+            
+            <!-- Dock -->
+            <div class="dock" id="dock">
+                <!-- 动态生成 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 裁剪模态框 -->
+    <div id="crop-modal" class="crop-modal">
+        <div class="crop-container">
+            <img id="crop-image" src="" alt="To Crop">
+            <div class="crop-box" id="crop-box"></div>
+        </div>
+        <div class="crop-actions">
+            <button id="crop-cancel">取消</button>
+            <button id="crop-confirm">确定</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. 状态栏时间更新 ---
+        function updateTime() {
+            const timeEl = document.getElementById('time');
+            const now = new Date();
+            let h = now.getHours();
+            let m = now.getMinutes();
+            h = h < 10 ? '0' + h : h;
+            m = m < 10 ? '0' + m : m;
+            timeEl.textContent = `${h}:${m}`;
+        }
+        setInterval(updateTime, 1000);
+        updateTime();
+
+        // --- 2. 电池状态 API ---
+        const batteryLevel = document.getElementById('battery-level');
+
+        function updateBatteryUI(battery) {
+            const level = Math.round(battery.level * 100);
+            batteryLevel.style.width = `${level}%`;
+            
+            if (level <= 20 && !battery.charging) {
+                batteryLevel.style.backgroundColor = '#FF3B30';
+            } else if (battery.charging) {
+                batteryLevel.style.backgroundColor = '#34C759';
+            } else {
+                batteryLevel.style.backgroundColor = '#1C1C1E';
+            }
+        }
+
+        try {
+            if ('getBattery' in navigator) {
+                navigator.getBattery().then(function(battery) {
+                    updateBatteryUI(battery);
+                    battery.addEventListener('levelchange', () => updateBatteryUI(battery));
+                    battery.addEventListener('chargingchange', () => updateBatteryUI(battery));
+                }).catch(() => {
+                    batteryLevel.style.width = '100%';
+                });
+            } else {
+                batteryLevel.style.width = '100%';
+            }
+        } catch (e) {
+            batteryLevel.style.width = '100%';
+        }
+
+        // --- 3. 网络状态 API ---
+        const wifiIcon = document.getElementById('wifi-icon');
+        const cellularIcon = document.getElementById('cellular-icon');
+        const signalBars = document.getElementById('signal-bars');
+
+        function updateNetworkUI() {
+            try {
+                const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+                
+                if (connection && (connection.type || connection.effectiveType)) {
+                    const type = connection.type || connection.effectiveType;
+                    
+                    if (type === 'wifi') {
+                        wifiIcon.style.display = 'block';
+                        cellularIcon.style.display = 'none';
+                        signalBars.classList.add('full');
+                    } else if (type === 'none') {
+                        wifiIcon.style.display = 'none';
+                        cellularIcon.style.display = 'none';
+                        signalBars.classList.remove('full');
+                    } else {
+                        // 蜂窝网络
+                        wifiIcon.style.display = 'none';
+                        cellularIcon.style.display = 'block';
+                        signalBars.classList.add('full');
+                    }
+                } else {
+                    // API 不可用，默认显示 WiFi
+                    wifiIcon.style.display = 'block';
+                    cellularIcon.style.display = 'none';
+                    signalBars.classList.add('full');
+                }
+            } catch (e) {
+                wifiIcon.style.display = 'block';
+                cellularIcon.style.display = 'none';
+                signalBars.classList.add('full');
+            }
+        }
+
+        try {
+            if (navigator.connection) {
+                navigator.connection.addEventListener('change', updateNetworkUI);
+            }
+        } catch(e) {}
+        
+        updateNetworkUI();
+        window.addEventListener('online', updateNetworkUI);
+        window.addEventListener('offline', () => {
+            wifiIcon.style.display = 'none';
+            cellularIcon.style.display = 'none';
+            signalBars.classList.remove('full');
+        });
+
+        // --- 4. 插件逻辑与图片裁剪 ---
+        const textWidget = document.getElementById('widget-text');
+        const savedText = localStorage.getItem('widgetText');
+        if (savedText) textWidget.value = savedText;
+        textWidget.addEventListener('blur', () => localStorage.setItem('widgetText', textWidget.value));
+
+        const imageContainer = document.getElementById('widget-image-container');
+        const imageUpload = document.getElementById('image-upload');
+        const widgetImage = document.getElementById('widget-image');
+        const imagePlaceholder = document.getElementById('image-placeholder');
+
+        const savedImage = localStorage.getItem('widgetImage');
+        if (savedImage) {
+            widgetImage.src = savedImage;
+            widgetImage.style.display = 'block';
+            imagePlaceholder.style.display = 'none';
+        }
+
+        imageContainer.addEventListener('click', () => imageUpload.click());
+
+        // 裁剪逻辑
+        const cropModal = document.getElementById('crop-modal');
+        const cropImage = document.getElementById('crop-image');
+        const cropCancel = document.getElementById('crop-cancel');
+        const cropConfirm = document.getElementById('crop-confirm');
+        const cropContainerEl = document.querySelector('.crop-container');
+
+        let imgX = 0, imgY = 0, imgScale = 1;
+        let isDraggingImg = false;
+        let startX, startY;
+        let initialPinchDistance = null;
+        let initialScale = 1;
+
+        imageUpload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    cropImage.src = event.target.result;
+                    cropImage.onload = () => {
+                        imgX = 0; imgY = 0; 
+                        const boxSize = 240;
+                        const scaleX = boxSize / cropImage.naturalWidth;
+                        const scaleY = boxSize / cropImage.naturalHeight;
+                        imgScale = Math.max(scaleX, scaleY);
+                        
+                        updateImageTransform();
+                        cropModal.style.display = 'flex';
+                    };
+                };
+                reader.readAsDataURL(file);
+            }
+            e.target.value = ''; 
+        });
+
+        function updateImageTransform() {
+            cropImage.style.transform = `translate(${imgX}px, ${imgY}px) scale(${imgScale})`;
+        }
+
+        cropContainerEl.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                isDraggingImg = true;
+                startX = e.touches[0].clientX - imgX;
+                startY = e.touches[0].clientY - imgY;
+            } else if (e.touches.length === 2) {
+                isDraggingImg = false;
+                initialPinchDistance = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
+                initialScale = imgScale;
+            }
+        }, {passive: false});
+
+        cropContainerEl.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (e.touches.length === 1 && isDraggingImg) {
+                imgX = e.touches[0].clientX - startX;
+                imgY = e.touches[0].clientY - startY;
+                updateImageTransform();
+            } else if (e.touches.length === 2 && initialPinchDistance) {
+                const currentDistance = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
+                imgScale = initialScale * (currentDistance / initialPinchDistance);
+                const boxSize = 240;
+                const minScale = Math.max(boxSize / cropImage.naturalWidth, boxSize / cropImage.naturalHeight);
+                if (imgScale < minScale) imgScale = minScale;
+                updateImageTransform();
+            }
+        }, {passive: false});
+
+        cropContainerEl.addEventListener('touchend', () => {
+            isDraggingImg = false;
+            initialPinchDistance = null;
+        });
+
+        cropContainerEl.addEventListener('mousedown', (e) => {
+            isDraggingImg = true;
+            startX = e.clientX - imgX;
+            startY = e.clientY - imgY;
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (isDraggingImg) {
+                imgX = e.clientX - startX;
+                imgY = e.clientY - startY;
+                updateImageTransform();
+            }
+        });
+        window.addEventListener('mouseup', () => {
+            isDraggingImg = false;
+        });
+        cropContainerEl.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const zoomSpeed = 0.05;
+            if (e.deltaY < 0) {
+                imgScale += zoomSpeed;
+            } else {
+                imgScale -= zoomSpeed;
+            }
+            const boxSize = 240;
+            const minScale = Math.max(boxSize / cropImage.naturalWidth, boxSize / cropImage.naturalHeight);
+            if (imgScale < minScale) imgScale = minScale;
+            updateImageTransform();
+        }, {passive: false});
+
+        cropCancel.addEventListener('click', () => {
+            cropModal.style.display = 'none';
+        });
+
+        cropConfirm.addEventListener('click', () => {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            const boxSize = 240;
+            canvas.width = boxSize;
+            canvas.height = boxSize;
+            
+            const drawX = boxSize/2 - (cropImage.naturalWidth * imgScale)/2 + imgX;
+            const drawY = boxSize/2 - (cropImage.naturalHeight * imgScale)/2 + imgY;
+            
+            ctx.drawImage(
+                cropImage, 
+                drawX, 
+                drawY, 
+                cropImage.naturalWidth * imgScale, 
+                cropImage.naturalHeight * imgScale
+            );
+            
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+            widgetImage.src = dataUrl;
+            widgetImage.style.display = 'block';
+            imagePlaceholder.style.display = 'none';
+            localStorage.setItem('widgetImage', dataUrl);
+            
+            cropModal.style.display = 'none';
+        });
+
+        // --- 5. 桌面应用数据与渲染 ---
+        const appData = {
+            'wechat': { name: '微信', svg: '<path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>' },
+            'settings': { name: '设置', svg: '<path d="M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.23.09.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.65zM12 15.5c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 3.5-3.5 3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5z"/>' },
+            'worldbook': { name: '世界书', svg: '<path d="M21 5c-1.11-.35-2.33-.5-3.5-.5-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5S2.45 4.9 1 6v14.65c0 .25.25.5.5.5.1 0 .15-.05.25-.05C3.1 20.45 5.05 20 6.5 20c1.95 0 4.05.4 5.5 1.5 1.35-.85 3.8-1.5 5.5-1.5 1.65 0 3.35.3 4.75 1.05.1.05.15.05.25.05.25 0 .5-.25.5-.5V6c-.6-.45-1.25-.75-2-1zm0 13.5c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5V8c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5v11.5z"/>' },
+            'couple': { name: '情侣空间', svg: '<path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>' },
+            'music': { name: '音乐', svg: '<path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>' },
+            'wallet': { name: '钱包', svg: '<path d="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.11.89-2 2-2h14c1.1 0 2 .89 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>' },
+            'appstore': { name: 'App Store', svg: '<path d="M14.85 10.39l-1.08-1.89c-.22-.39-.73-.53-1.12-.31-.13.07-.24.18-.31.31L8.15 15.61c-.22.39-.08.89.31 1.12.39.22.89.08 1.12-.31l1.08-1.89h4.68l1.08 1.89c.15.26.42.4.69.4.14 0 .29-.04.42-.11.39-.22.53-.73.31-1.12l-2.99-5.2zm-3.66 1.11l1.31-2.29 1.31 2.29h-2.62zM20 2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 18H4V4h16v16z"/>' },
+            'mall': { name: '商城', svg: '<path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/>' },
+            'phone': { name: '电话', svg: '<path d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 00-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z"/>' },
+            'sms': { name: '短信', svg: '<path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>' },
+            'calendar': { name: '日历', svg: '<path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/>' }
+        };
+
+        const defaultDesktopOrder = ['wechat', 'settings', 'worldbook', 'couple', 'music', 'wallet', 'appstore', 'mall'];
+        const defaultDockOrder = ['phone', 'sms', 'calendar'];
+
+        let desktopOrder = JSON.parse(localStorage.getItem('desktopOrder')) || defaultDesktopOrder;
+        let dockOrder = JSON.parse(localStorage.getItem('dockOrder')) || defaultDockOrder;
+
+        desktopOrder = desktopOrder.filter(id => appData[id]);
+        dockOrder = dockOrder.filter(id => appData[id]);
+
+        defaultDesktopOrder.forEach(id => {
+            if (!desktopOrder.includes(id) && !dockOrder.includes(id)) desktopOrder.push(id);
+        });
+        defaultDockOrder.forEach(id => {
+            if (!desktopOrder.includes(id) && !dockOrder.includes(id)) dockOrder.push(id);
+        });
+
+        const appGrid = document.getElementById('app-grid');
+        const dock = document.getElementById('dock');
+
+        function renderApp(id) {
+            const data = appData[id];
+            const appEl = document.createElement('div');
+            appEl.className = 'app';
+            appEl.dataset.id = id;
+            appEl.dataset.name = data.name;
+            appEl.innerHTML = `
+                <div class="app-icon">
+                    <svg viewBox="0 0 24 24">${data.svg}</svg>
+                </div>
+                <span class="app-name">${data.name}</span>
+            `;
+            return appEl;
+        }
+
+        function renderGrid() {
+            appGrid.innerHTML = '';
+            desktopOrder.forEach(id => appGrid.appendChild(renderApp(id)));
+            
+            dock.innerHTML = '';
+            dockOrder.forEach(id => dock.appendChild(renderApp(id)));
+            
+            attachAppEvents();
+        }
+
+        renderGrid();
+
+        // --- 6. 交互逻辑 (点击、长按、拖拽) ---
+        const screen = document.getElementById('screen');
+        const doneBtn = document.getElementById('done-btn');
+        let isEditMode = false;
+        let longPressTimer;
+        let isDragging = false;
+        let dragClone = null;
+        let dragTarget = null;
+        let offsetX, offsetY;
+
+        function exitEditMode() {
+            isEditMode = false;
+            screen.classList.remove('edit-mode');
+        }
+
+        doneBtn.addEventListener('click', exitEditMode);
+        document.getElementById('home-screen').addEventListener('click', (e) => {
+            if (isEditMode && e.target === document.getElementById('home-screen')) exitEditMode();
+        });
+
+        function attachAppEvents() {
+            const apps = document.querySelectorAll('.app');
+            apps.forEach(app => {
+                app.addEventListener('touchstart', handlePointerDown, {passive: false});
+                app.addEventListener('mousedown', handlePointerDown);
+            });
+        }
+
+        function handlePointerDown(e) {
+            if (e.type === 'mousedown' && e.button !== 0) return;
+            
+            const app = e.currentTarget;
+            dragTarget = app;
+            
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+            if (!isEditMode) {
+                longPressTimer = setTimeout(() => {
+                    isEditMode = true;
+                    screen.classList.add('edit-mode');
+                    startDrag(app, clientX, clientY);
+                }, 500);
+            } else {
+                startDrag(app, clientX, clientY);
+            }
+
+            document.addEventListener('touchmove', handlePointerMove, {passive: false});
+            document.addEventListener('touchend', handlePointerUp);
+            document.addEventListener('mousemove', handlePointerMove);
+            document.addEventListener('mouseup', handlePointerUp);
+        }
+
+        function startDrag(app, clientX, clientY) {
+            isDragging = true;
+            app.classList.add('dragging');
+
+            dragClone = app.cloneNode(true);
+            dragClone.classList.remove('dragging');
+            dragClone.classList.add('drag-clone');
+            document.body.appendChild(dragClone);
+
+            const rect = app.getBoundingClientRect();
+            offsetX = clientX - rect.left;
+            offsetY = clientY - rect.top;
+
+            updateClonePosition(clientX, clientY);
+        }
+
+        function handlePointerMove(e) {
+            if (longPressTimer) {
+                clearTimeout(longPressTimer);
+                longPressTimer = null;
+            }
+
+            if (!isDragging || !dragClone) return;
+            e.preventDefault();
+
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+            updateClonePosition(clientX, clientY);
+
+            const elementsUnder = document.elementsFromPoint(clientX, clientY);
+            const targetApp = elementsUnder.find(el => el.classList.contains('app') && el !== dragTarget);
+
+            if (targetApp) {
+                swapElements(dragTarget, targetApp);
+            }
+        }
+
+        function updateClonePosition(x, y) {
+            dragClone.style.left = `${x - offsetX}px`;
+            dragClone.style.top = `${y - offsetY}px`;
+        }
+
+        function swapElements(el1, el2) {
+            const parent1 = el1.parentNode;
+            const parent2 = el2.parentNode;
+            
+            const sibling1 = el1.nextSibling === el2 ? el1 : el1.nextSibling;
+            const sibling2 = el2.nextSibling === el1 ? el2 : el2.nextSibling;
+            
+            parent2.insertBefore(el1, sibling2);
+            parent1.insertBefore(el2, sibling1);
+        }
+
+        function handlePointerUp(e) {
+            if (longPressTimer) {
+                clearTimeout(longPressTimer);
+                longPressTimer = null;
+                if (!isEditMode && dragTarget) {
+                    alert(`打开 ${dragTarget.dataset.name}`);
+                }
+            }
+
+            if (isDragging) {
+                isDragging = false;
+                if (dragTarget) dragTarget.classList.remove('dragging');
+                if (dragClone) {
+                    dragClone.remove();
+                    dragClone = null;
+                }
+                saveOrder();
+            }
+
+            dragTarget = null;
+            document.removeEventListener('touchmove', handlePointerMove);
+            document.removeEventListener('touchend', handlePointerUp);
+            document.removeEventListener('mousemove', handlePointerMove);
+            document.removeEventListener('mouseup', handlePointerUp);
+        }
+
+        function saveOrder() {
+            const desktopApps = document.querySelectorAll('#app-grid .app');
+            const dockApps = document.querySelectorAll('#dock .app');
+            
+            desktopOrder = Array.from(desktopApps).map(app => app.dataset.id);
+            dockOrder = Array.from(dockApps).map(app => app.dataset.id);
+            
+            localStorage.setItem('desktopOrder', JSON.stringify(desktopOrder));
+            localStorage.setItem('dockOrder', JSON.stringify(dockOrder));
+        }
+
+    </script>
+</body>
+</html>
